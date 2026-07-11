@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Premium AI Assistant</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Markdown and Syntax Highlighting -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+
+    <!-- Mathematical Formula Rendering (KaTeX) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Custom Theme Stylesheet -->
+    <link rel="stylesheet" href="/static/css/theme.css">
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <div class="dashboard-layout">
+            <!-- Collapsible Sidebar -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <button class="new-chat-btn" onclick="startNewChat()">
+                        <i data-lucide="plus"></i>
+                        <span>New Chat</span>
+                    </button>
+                    <button class="sidebar-toggle-btn mobile-only" onclick="toggleSidebar()">
+                        <i data-lucide="chevrons-left"></i>
+                    </button>
+                </div>
+
+                <!-- Chat Search -->
+                <div class="sidebar-search">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="chat-search" placeholder="Search conversations..." oninput="filterChats()">
+                </div>
+
+                <!-- Chat History Lists -->
+                <div class="chat-list-container">
+                    <div class="chat-section" id="pinned-chats-section">
+                        <h3><i data-lucide="pin"></i> Pinned Chats</h3>
+                        <ul class="chat-list" id="pinned-chat-list"></ul>
+                    </div>
+                    
+                    <div class="chat-section" id="recent-chats-section">
+                        <h3>Recent Chats</h3>
+                        <ul class="chat-list" id="recent-chat-list"></ul>
+                    </div>
+                </div>
+
+                <!-- User Profile Actions -->
+                <div class="sidebar-footer">
+                    <div class="user-profile">
+                        <div class="user-avatar" id="user-avatar-lbl">U</div>
+                        <div class="user-info">
+                            <span class="user-name" id="user-name-lbl">User</span>
+                            <span class="user-role">🤖Exit Assistant</span>
+                        </div>
+                    </div>
+                    <div class="footer-actions">
+                        <button class="icon-btn" onclick="logoutUser()" title="Log out">
+                            <i data-lucide="log-out"></i>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Workspace Container -->
+            <main class="chat-workspace">
+                <!-- Workspace Header -->
+                <header class="workspace-header">
+                    <div class="header-left">
+                        <button class="sidebar-toggle-btn icon-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
+                            <i data-lucide="panel-left"></i>
+                        </button>
+                        
+                        <!-- Model Switcher Dropdown -->
+                        <div class="model-switcher hidden">
+                            <select id="model-select" onchange="changeActiveChatModel()"></select>
+                        </div>
+                    </div>
+                    
+                    <div class="header-center">
+                        <h2 id="current-chat-title">Conversation Hub</h2>
+                    </div>
+                    
+                    <div class="header-right">
+                        <!-- Clear Chat Button -->
+                        <button class="btn btn-secondary clear-chat-btn" id="clear-chat-btn" onclick="promptClearChat()" title="Clear Chat">
+                            Clear Chat
+                        </button>
+                        <!-- Theme Toggle Button -->
+                        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">
+                            <i data-lucide="sun" class="sun-icon"></i>
+                            <i data-lucide="moon" class="moon-icon"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Message History Container -->
+                <section class="messages-container" id="messages-container">
+                    <div class="welcome-screen" id="welcome-screen">
+                        <div class="welcome-icon">
+                            <i data-lucide="sparkles"></i>
+                        </div>
+                        <h2 id="welcome-title">Welcome, <span id="welcome-username">User</span>. How can I assist you today?</h2>
+                        <p id="welcome-subtitle">Ask me anything or upload files to begin.</p>
+                    </div>
+                    <div class="messages-list" id="messages-list"></div>
+                    <div class="scroll-bottom-indicator hidden" id="scroll-btn" onclick="scrollToBottom()">
+                        <i data-lucide="arrow-down"></i>
+                    </div>
+                </section>
+
+                <!-- Upload attachments previews area -->
+                <div class="attachment-preview-area hidden" id="attachment-preview-area"></div>
+
+                <!-- Input Bar Section -->
+                <footer class="input-container">
+                    <div class="input-wrapper-inner">
+                        <!-- File upload button hidden -->
+                        <input type="file" id="file-upload-input" class="hidden" multiple onchange="handleFileUpload(event)">
+                        <button class="input-action-btn" onclick="triggerFileInput()" title="Upload File">
+                            <i data-lucide="paperclip"></i>
+                        </button>
+                        
+                        <!-- Camera access button -->
+                        <button class="input-action-btn" onclick="openCameraModal()" title="Access Camera">
+                            <i data-lucide="camera"></i>
+                        </button>
+
+                        <textarea id="message-input" rows="1" placeholder="Type your message..." oninput="autoResizeInput(this)" onkeydown="handleInputKeys(event)"></textarea>
+
+                        <!-- Voice dictation button -->
+                        <button class="input-action-btn" id="voice-input-btn" onclick="toggleVoiceDictation()" title="Voice Input">
+                            <i data-lucide="mic"></i>
+                        </button>
+
+                        <!-- Submit / Stop Button Wrapper -->
+                        <div class="submit-action-wrapper">
+                            <button class="submit-btn" id="send-msg-btn" onclick="submitMessage()" title="Send Message">
+                                <i data-lucide="send"></i>
+                            </button>
+                            <button class="stop-btn hidden" id="stop-generation-btn" onclick="stopGeneration()" title="Stop Generation">
+                                <i data-lucide="square"></i>
+                            </button>
+                        </div>
+                    </div>
+                </footer>
+            </main>
+        </div>
+
+        <!-- Camera Access Modal Overlay -->
+        <div class="modal-overlay hidden" id="camera-modal">
+            <div class="modal-card modal-medium">
+                <div class="modal-header">
+                    <h2>Camera Interface</h2>
+                    <button class="close-modal-btn" onclick="closeCameraModal()"><i data-lucide="x"></i></button>
+                </div>
+                <div class="modal-body">
+                    <div class="camera-stream-wrapper">
+                        <video id="camera-stream" autoplay playsinline></video>
+                        <canvas id="camera-canvas" class="hidden"></canvas>
+                    </div>
+                    <div class="camera-preview-captured hidden" id="camera-preview-captured">
+                        <img id="captured-img" src="" alt="Captured Image">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeCameraModal()">Cancel</button>
+                    <button class="btn btn-primary" id="capture-snap-btn" onclick="captureSnapshot()">Capture Snapshot</button>
+                    <button class="btn btn-success hidden" id="upload-snap-btn" onclick="uploadSnapshot()">Use Image</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal Overlay -->
+        <div class="modal-overlay hidden" id="settings-modal">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2>Settings</h2>
+                    <button class="close-modal-btn" onclick="closeSettingsModal()"><i data-lucide="x"></i></button>
+                </div>
+                
+                <!-- Tabs Menu -->
+                <div class="settings-tabs">
+                    <button class="tab-btn active" onclick="switchSettingsTab(event, 'general-tab')">General</button>
+                    <button class="tab-btn" onclick="switchSettingsTab(event, 'memory-tab')">Memory</button>
+                    <button class="tab-btn" onclick="switchSettingsTab(event, 'account-tab')">Account</button>
+                </div>
+
+                <div class="modal-body settings-body">
+                    <!-- General Tab -->
+                    <div class="tab-content" id="general-tab">
+                        <div class="setting-item">
+                            <label>Preferred Model</label>
+                            <select id="settings-pref-model"></select>
+                        </div>
+                        <div class="setting-item">
+                            <label>Temperature (Creativity: 0.1 - 1.0)</label>
+                            <input type="range" id="settings-temp" min="0.1" max="1.0" step="0.05" oninput="document.getElementById('temp-val').innerText = this.value">
+                            <span id="temp-val" class="slider-val">0.7</span>
+                        </div>
+                        <div class="setting-item">
+                            <label>Preferred Interface Language</label>
+                            <select id="settings-lang">
+                                <option value="en">English</option>
+                                <option value="es">Español</option>
+                                <option value="fr">Français</option>
+                                <option value="de">Deutsch</option>
+                                <option value="zh">Telugu</option>
+                            </select>
+                        </div>
+                        <div class="setting-item">
+                            <label>Text-To-Speech Speed</label>
+                            <input type="range" id="settings-voice-speed" min="0.5" max="2.0" step="0.1" oninput="document.getElementById('speed-val').innerText = this.value">
+                            <span id="speed-val" class="slider-val">1.0</span>
+                        </div>
+                    </div>
+
+                    <!-- Memory Tab -->
+                    <div class="tab-content hidden" id="memory-tab">
+                        <div class="memory-toggle-wrapper setting-item">
+                            <div class="label-desc">
+                                <strong>Enable Memory System</strong>
+                                <p>Allows the AI to remember facts about you across chats</p>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="settings-memory-toggle" onchange="toggleMemorySystemBackend(this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="memory-manager">
+                            <h3>Stored Facts</h3>
+                            <div class="memory-input-wrapper">
+                                <input type="text" id="new-memory-text" placeholder="Add custom instruction/fact (e.g. 'I program in Go')">
+                                <button class="btn btn-primary" onclick="submitCustomMemory()">Save</button>
+                            </div>
+                            <ul class="memory-list" id="memory-list-view"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Account Tab -->
+                    <div class="tab-content hidden" id="account-tab">
+                        <div class="setting-item flex-col align-start">
+                            <strong>Export Conversations</strong>
+                            <p class="desc">Download your entire chats, settings, and memory logs in a structured JSON package.</p>
+                            <button class="btn btn-secondary mt-1" onclick="exportUserData()">Export Data</button>
+                        </div>
+                        
+                        <div class="setting-item flex-col align-start border-top danger-zone">
+                            <strong class="text-danger">Delete Workspace Account</strong>
+                            <p class="desc">This action is irreversible. All conversations, documents, audio recordings, and memory logs will be instantly deleted from MongoDB.</p>
+                            <button class="btn btn-danger mt-1" onclick="triggerAccountDeletion()">Delete Account</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeSettingsModal()">Close</button>
+                    <button class="btn btn-success" onclick="saveSettings()">Save Preferences</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme initialization script (prevents theme flicker) -->
+    <script>
+        (function() {
+            // Apply saved theme preference or system default
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    
+    <!-- Authentication logic -->
+    <script src="/static/js/auth.js"></script>
+    <!-- Voice Assistant Layer -->
+    <script src="/static/js/voice.js"></script>
+    <!-- Main Dashboard logic -->
+    <script src="/static/js/chat.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initChatWorkspace();
+        });
+    </script>
+</body>
+</html>

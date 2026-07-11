@@ -1,0 +1,15 @@
+flask
+python-dotenv
+openai
+pymongo
+dnspython
+pyjwt
+flask-cors
+flask-limiter
+flask-compress
+pypdf
+python-docx
+python-pptx
+pandas
+openpyxl
+cryptography
